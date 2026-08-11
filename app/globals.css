@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+/* Color de acento ("brand"), controlado por el interruptor Cielo/Lluvia.
+   Valores en tripletas RGB (sin rgb()) para que Tailwind pueda aplicarles
+   opacidad con la sintaxis rgb(var(--brand-600) / <alpha-value>). */
+:root,
+:root[data-accent="cielo"] {
+  --brand-50: 239 246 255;
+  --brand-100: 219 234 254;
+  --brand-500: 59 130 246;
+  --brand-600: 37 99 235;
+  --brand-700: 29 78 216;
+  /* Fondo de toda la página: azul celeste */
+  --app-bg: #e0f2fe;
+  --app-bg-dark: #0c2438;
+}
+:root[data-accent="lluvia"] {
+  --brand-50: 248 250 252;
+  --brand-100: 226 232 240;
+  --brand-500: 100 116 139;
+  --brand-600: 71 85 105;
+  --brand-700: 51 65 85;
+  /* Fondo de toda la página: base amarilla suave (el patrón rocoso va aparte) */
+  --app-bg: #fde68a;
+  --app-bg-dark: #92400e;
+}
+
+body {
+  @apply text-slate-900 dark:text-slate-100;
+  background-color: var(--app-bg);
+  transition: background-color 0.25s ease;
+}
+html.dark body {
+  background-color: var(--app-bg-dark);
+}
+
+/* Modo Lluvia: fondo "rocoso" (textura de piedras superpuestas) en tonos
+   amarillo/ámbar, en vez de un color plano. Son varios radial-gradient
+   repetidos simulando piedras redondeadas de distinto tamaño. */
+:root[data-accent="lluvia"] body {
+  background-image:
+    radial-gradient(circle at 12% 22%, rgba(180, 130, 40, 0.2) 0 12px, transparent 13px),
+    radial-gradient(circle at 38% 68%, rgba(180, 130, 40, 0.16) 0 18px, transparent 19px),
+    radial-gradient(circle at 62% 18%, rgba(202, 155, 60, 0.18) 0 10px, transparent 11px),
+    radial-gradient(circle at 82% 58%, rgba(180, 130, 40, 0.16) 0 22px, transparent 23px),
+    radial-gradient(circle at 24% 88%, rgba(202, 155, 60, 0.17) 0 15px, transparent 16px),
+    radial-gradient(circle at 92% 88%, rgba(180, 130, 40, 0.17) 0 14px, transparent 15px),
+    radial-gradient(circle at 5% 55%, rgba(202, 155, 60, 0.14) 0 9px, transparent 10px),
+    radial-gradient(circle at 50% 40%, rgba(180, 130, 40, 0.12) 0 20px, transparent 21px);
+  background-repeat: repeat;
+  background-size: 260px 260px;
+}
+html.dark[data-accent="lluvia"] body {
+  background-image:
+    radial-gradient(circle at 12% 22%, rgba(0, 0, 0, 0.4) 0 12px, transparent 13px),
+    radial-gradient(circle at 38% 68%, rgba(0, 0, 0, 0.32) 0 18px, transparent 19px),
+    radial-gradient(circle at 62% 18%, rgba(0, 0, 0, 0.36) 0 10px, transparent 11px),
+    radial-gradient(circle at 82% 58%, rgba(0, 0, 0, 0.32) 0 22px, transparent 23px),
+    radial-gradient(circle at 24% 88%, rgba(0, 0, 0, 0.34) 0 15px, transparent 16px),
+    radial-gradient(circle at 92% 88%, rgba(0, 0, 0, 0.34) 0 14px, transparent 15px),
+    radial-gradient(circle at 5% 55%, rgba(0, 0, 0, 0.28) 0 9px, transparent 10px),
+    radial-gradient(circle at 50% 40%, rgba(0, 0, 0, 0.26) 0 20px, transparent 21px);
+  background-repeat: repeat;
+  background-size: 260px 260px;
+}
+
+/* Cursor animado (balón girando): CursorBalon.js activa esta clase en
+   <html> y dibuja el balón en un elemento aparte, porque un cursor nativo
+   (cursor: url(...)) no se puede animar/girar en ningún navegador. */
+.cursor-balon-activo,
+.cursor-balon-activo * {
+  cursor: none !important;
+}
+
+@keyframes girar-balon {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Loop horizontal continuo del fondo de casas en la pantalla de login. */
+@keyframes desplazar-casas {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-1500px);
+  }
+}
+
+@media print {
+  .no-imprimir {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}

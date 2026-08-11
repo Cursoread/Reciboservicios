@@ -1,0 +1,119 @@
+// Esquema de base de datos - Sistema de división de recibos de servicios públicos
+// Motor por defecto: SQLite (cero configuración). Para producción se puede
+// cambiar "provider" a "mysql" o "postgresql" sin tocar el resto del código.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Un apartamento del edificio. "personasBase" es el número de personas por
+// defecto que se usa para abrir un nuevo periodo; si durante el mes cambia
+// la cantidad de personas (ej. Piso 12 del enunciado) se registran
+// "Ocupacion" adicionales con rango de fechas, y esas son las que realmente
+// se usan para el cálculo (ver src/lib/calculo.ts).
+model Apartamento {
+  id            String   @id @default(cuid())
+  codigo        String   @unique // usado para iniciar sesión, ej: "P1", "P4-2"
+  nombre        String            // ej: "Piso 1", "Piso 4 - Apto 2"
+  familia       String?           // apellido de la familia, se muestra en la vista del apto
+  piso          Int
+  personasBase  Int
+  passwordHash  String
+  activo        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+
+  ocupaciones     Ocupacion[]
+  detallesRecibo  DetalleRecibo[]
+}
+
+model Admin {
+  id           String @id @default(cuid())
+  username     String @unique
+  passwordHash String
+}
+
+// Un mes de facturación. Por defecto cubre 30 días calendario, pero
+// fechaInicio/fechaFin quedan explícitos para poder ajustar periodos atípicos.
+model PeriodoFacturacion {
+  id          String   @id @default(cuid())
+  anio        Int
+  mes         Int
+  fechaInicio DateTime
+  fechaFin    DateTime
+  cerrado     Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  ocupaciones Ocupacion[]
+  recibos     Recibo[]
+
+  @@unique([anio, mes])
+}
+
+// Tramo de ocupación de un apartamento dentro de un periodo. Un apartamento
+// normal tiene UN solo tramo que cubre todo el periodo. El caso "Piso 12"
+// (empezó con 12 personas el día 1 y quedaron 6 desde el día 15) se modela
+// con DOS registros:
+//   { fechaInicio: 01, fechaFin: 14, numPersonas: 12 }
+//   { fechaInicio: 15, fechaFin: 30, numPersonas: 6  }
+model Ocupacion {
+  id            String   @id @default(cuid())
+  apartamentoId String
+  periodoId     String
+  fechaInicio   DateTime
+  fechaFin      DateTime
+  numPersonas   Int
+  nota          String?
+
+  apartamento Apartamento        @relation(fields: [apartamentoId], references: [id], onDelete: Cascade)
+  periodo     PeriodoFacturacion @relation(fields: [periodoId], references: [id], onDelete: Cascade)
+
+  @@index([apartamentoId, periodoId])
+}
+
+// Un recibo (Agua, Luz o Gas) para un periodo determinado.
+model Recibo {
+  id            String   @id @default(cuid())
+  periodoId     String
+  tipoServicio  String   // AGUA | LUZ | GAS
+  montoTotal    Float
+  facturaUrl    String?  // archivo de la factura original que sube el admin
+  fechaRegistro DateTime @default(now())
+
+  periodo  PeriodoFacturacion @relation(fields: [periodoId], references: [id], onDelete: Cascade)
+  detalles DetalleRecibo[]
+
+  @@unique([periodoId, tipoServicio])
+}
+
+// Cuota calculada para un apartamento dentro de un recibo específico.
+model DetalleRecibo {
+  id            String @id @default(cuid())
+  reciboId      String
+  apartamentoId String
+  personaDias   Float  // personas x días, ya sumado por tramos de ocupación
+  proporcion    Float  // personaDias del apto / personaDias totales del recibo
+  montoAPagar   Float
+
+  recibo      Recibo      @relation(fields: [reciboId], references: [id], onDelete: Cascade)
+  apartamento Apartamento @relation(fields: [apartamentoId], references: [id], onDelete: Cascade)
+  pago        Pago?
+
+  @@unique([reciboId, apartamentoId])
+}
+
+model Pago {
+  id              String    @id @default(cuid())
+  detalleReciboId String    @unique
+  estado          String    @default("PENDIENTE") // PENDIENTE | PAGADO
+  monto           Float?
+  fechaPago       DateTime?
+  comprobanteUrl  String?
+  metodo          String?
+
+  detalle DetalleRecibo @relation(fields: [detalleReciboId], references: [id], onDelete: Cascade)
+}
